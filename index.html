@@ -52,16 +52,25 @@ td small{display:block;font-size:.7rem;color:#9fb0cc;font-weight:400}
 .rule{background:#0d1b33;border-radius:10px;padding:10px 12px;margin:8px 0}
 .rule b{color:#ffd23f}
 a{color:#ffd23f}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips i{font-style:normal;font-size:.8rem;font-weight:700;color:#0d1b33;border-radius:8px;padding:6px 8px}
+details>summary{cursor:pointer;font-weight:700;font-size:1.05rem}
+.adj{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin-top:10px}
+.adj input{width:4.5em;font-size:1rem;padding:4px}
+#sheetPrint{display:none}
+table.even td:nth-child(3),table.even th:nth-child(3){display:none}
 @media print{
- @page{size:A4;margin:12mm}
+ @page{size:A4;margin:10mm}
  body{background:#fff;color:#000}
- main{max-width:120mm;padding:0;margin:0}
- .no-print{display:none}
- section{background:#fff;border:0;padding:0;margin:6px 0}
- .card,.rule{background:#fff;border:1px solid #999}
- h1 em,.card.wide b,td:nth-child(2),.rule b{color:#000}
- th,td small,.muted,label{color:#444}
- td{padding:4px 6px;font-size:1rem}
+ main{display:none}
+ #sheetPrint{display:grid;grid-template-columns:repeat(2,54mm);gap:0;justify-content:center}
+ .mini{width:54mm;height:90mm;border:.3mm dashed #888;padding:2.5mm;font-family:"Microsoft JhengHei",sans-serif}
+ .mini h4{margin:0;font-size:15pt;text-align:center}
+ .mini p{margin:0 0 1mm;font-size:8pt;text-align:center}
+ .mini table{width:100%}
+ .mini td{font-size:10.5pt;padding:1mm 0;border-bottom:.2mm solid #bbb;color:#000;font-weight:700;text-align:right;background:none}
+ .mini td:first-child{text-align:left}
+ .mini td:nth-child(2){color:#000;font-size:12pt}
 }
 </style>
 </head>
@@ -82,12 +91,17 @@ a{color:#ffd23f}
   <label><input type="number" id="m" min="0" max="59" inputmode="numeric">分鐘</label>
   <label><input type="number" id="s" min="0" max="59" inputmode="numeric">秒</label>
  </div>
- <h2 style="margin-top:18px">後半加速（負配速）<span id="splitv"></span></h2>
- <input type="range" id="split" min="0" max="3" step="0.5" value="0" aria-label="後半比前半快的百分比">
- <p class="muted">0% 是均速。往右拉，前半留一點、後半快一點，總時間不變。</p>
- <h2>路段微調</h2>
- <div class="row" id="adjust"></div>
- <h2>比賽當天風向</h2>
+ <h2 style="margin-top:18px">跑法（三選一）</h2>
+ <div class="row" id="mode"></div>
+ <div id="splitbox">
+  <label>後半比前半快 <b id="splitv"></b></label>
+  <input type="range" id="split" min="0.5" max="3" step="0.5" value="1" aria-label="後半比前半快的百分比">
+ </div>
+ <div id="adjbox">
+  <p class="muted">上坡和人潮放慢、平路補回，總時間重新配平。秒數是頻道試算，不是研究數值，可以自己改。</p>
+  <details><summary>微調每段秒數（相對均速，每公里）</summary><div class="adj" id="adj"></div></details>
+ </div>
+ <h2 style="margin-top:16px">比賽當天風向</h2>
  <div class="row" id="wind"></div>
 </section>
 
@@ -96,8 +110,8 @@ a{color:#ffd23f}
 <section>
  <div class="cards" id="cards"></div>
  <div class="row no-print" style="margin:12px 0 0">
-  <button type="button" class="primary" onclick="print()">列印小抄</button>
-  <button type="button" id="png">存成小抄圖</button>
+  <button type="button" class="primary" onclick="print()">列印紙卡（A4 四張）</button>
+  <button type="button" id="png">存成紙卡圖</button>
   <button type="button" id="share">複製我的配速連結</button>
   <button type="button" id="dl">下載文字檔</button>
  </div>
@@ -106,19 +120,15 @@ a{color:#ffd23f}
 </section>
 <section>
  <h2>檢查點時間表（對錶用）</h2>
- <table><thead><tr><th>距離</th><th>累計時間</th><th>本段配速</th></tr></thead><tbody id="body"></tbody></table>
+ <table id="tbl"><thead><tr><th>距離</th><th>累積時間</th><th>本段配速</th></tr></thead><tbody id="body"></tbody></table>
 </section>
 <section class="no-print">
- <h2>路線一覽</h2>
- <ol id="route"></ol>
- <p><a id="map" target="_blank" rel="noopener">看大會官方路線圖</a></p>
-</section>
-<section class="no-print">
- <h2>分路段配速與跑法</h2>
- <div class="bar" id="bar"></div>
- <p class="muted" id="legend"></p>
- <div id="segs"></div>
- <p class="muted">約 25K 和約 37.5K 在麥帥橋附近同一帶：去程直走，回程才上橋。水站依官方路線圖每 2.5K，位置以現場實際擺設為準。</p>
+ <details><summary>賽前看：路線與分段</summary>
+  <ol id="route"></ol>
+  <p><a id="map" target="_blank" rel="noopener">看大會官方路線圖</a></p>
+  <div class="chips" id="bar"></div>
+  <p class="muted">約 25K 和約 37.5K 在麥帥橋附近同一帶：去程直走，回程才上橋。水站依官方路線圖每 2.5K，位置以現場實際擺設為準。</p>
+ </details>
 </section>
 </div>
 <section>
@@ -134,6 +144,7 @@ a{color:#ffd23f}
  <p class="muted">路段與風向的秒數是頻道試算，不是研究數值，可以自己改。未計停水站時間，也不是醫療建議。路線：<a href="https://scbmarathon.com/race-routes.html" rel="noopener">2027 大會公告</a>。</p>
 </section>
 </main>
+<div id="sheetPrint"></div>
 <script>
 "use strict";
 /* calc-start */
@@ -141,27 +152,21 @@ const COLORS = ["#ffd23f","#ffab2e","#5cc8ff","#4f97f0","#a58bff","#46d99a"];
 const RACES = {
   full: { d: 42195, name: "全馬",
     presets: [["2:59:59","破三"],["3:30:00","3:30"],["3:59:59","破四"],["4:30:00","4:30"],["5:00:00","5:00"]], def: "3:59:59",
-    points: [[5000,"5K","中山北路"],[10000,"10K","樂群一路"],[15000,"15K","塔悠路・基五觀山疏散門前後"],[20000,"20K","南湖橋換岸"],[21097.5,"半程","南湖右岸"],[25000,"25K","右岸麥帥橋一帶"],[30000,"30K","大直橋前"],[35000,"35K","回程美堤一帶"],[40000,"40K","觀山河濱"],[42195,"終點","迎風河濱公園"]],
+    points: [[5000,"5K","中山北路｜跟著人流，不鑽縫"],[10000,"10K","樂群一路｜上橋放慢"],[15000,"15K","基五疏散門｜下匝道不搶秒"],[21097.5,"半程","南湖右岸｜慢超過 2 分就改目標"],[25000,"25K","右岸麥帥橋下｜直走不上橋"],[30000,"30K","大直橋前｜約 31K 折返"],[35000,"35K","回程美堤｜麥帥一橋在前"],[40000,"40K","觀山｜有餘力再加速"],[42195,"終點","迎風河濱"]],
     /* [起, 迄, 名稱, 預設微調秒/公里, 跑法] */
     segs: [
-      [0,5000,"市區",8,"凱道出發，轉彎多。遇到人潮先跟著跑，不鑽縫。"],
-      [5000,12500,"中山橋到堤頂",0,"路開了慢慢回到目標配速，別一次追回。"],
-      [12500,15000,"麥帥二橋",5,"上橋放慢。下健康匝道後要迴轉，穩住速度，不搶秒。"],
-      [15000,20000,"河濱左岸",0,"認基五觀山疏散門進河濱。找到自己的節奏。"],
-      [20000,31000,"右岸到大直橋",0,"過南湖橋換右岸。大直橋下折返約在 31K（估計；官方圖介於 30K 與 32.5K 之間）。"],
-      [31000,42195,"回程到迎風終點",3,"約 37.5K 爬麥帥一橋回左岸，經觀山到迎風河濱終點。過 40K 有餘力再加速。"]],
+      [0,5000,"市區人潮",8],[5000,10000,"中山橋上坡",5],[10000,15000,"下匝道不搶秒",3],[15000,25000,"河濱平路",-3],
+      [25000,32000,"折返、逆風預留",3],[32000,40000,"回程",-3],[40000,42195,"最後一段",-6]],
+    checks: [5000,10000,15000,21097.5,25000,30000,35000,40000,42195],
     east: [[15000,20000],[31000,35000]], west: [[20000,25000],[27500,31000],[40500,42195]],
     map: "0820_42K.jpg",
-    route: [["0","凱達格蘭大道起點"],["5K","中正紀念堂外圍後接中山北路"],["7.5K","過中山橋，北安路"],["10K","樂群一路"],["12.5K","堤頂大道"],["約 13K","麥帥二橋，下健康匝道走健康路"],["15K","塔悠路，基五觀山疏散門進河濱"],["17.5K","成美左岸"],["20K","南湖大橋過河到右岸"],["25K","右岸麥帥橋一帶（直走，不上橋）"],["約 31K","大直橋下折返（估計）"],["35K","回程美堤一帶"],["37.5K","麥帥一橋回左岸"],["40K","觀山河濱"],["42.195K","迎風河濱公園終點"]] },
+    route: [["0","凱達格蘭大道起點"],["5K","中正紀念堂外圍後接中山北路"],["7.5K","過中山橋，北安路"],["10K","樂群一路"],["12.5K","堤頂大道"],["約 13K","麥帥二橋，下健康匝道走健康路"],["15K","基五疏散門進河濱"],["17.5K","成美左岸"],["20K","南湖大橋過河到右岸"],["25K","右岸麥帥橋一帶（直走，不上橋）"],["約 31K","大直橋下折返（估計，官方圖介於 30K 與 32.5K 之間）"],["35K","回程美堤一帶"],["37.5K","麥帥一橋回左岸"],["40K","觀山河濱"],["42.195K","迎風河濱公園終點"]] },
   half: { d: 21097.5, name: "半馬",
     presets: [["1:30:00","1:30"],["1:45:00","1:45"],["2:00:00","2:00"],["2:15:00","2:15"],["2:30:00","2:30"]], def: "2:00:00",
-    points: [[5000,"5K","中山北路"],[10000,"10K","樂群一路"],[15000,"15K","環東回程"],[20000,"20K","迎風河濱"],[21097.5,"終點","迎風河濱公園"]],
+    points: [[5000,"5K","中山北路｜跟著人流"],[10000,"10K","樂群一路｜回到配速"],[15000,"15K","環東回程｜下匝道別衝"],[20000,"20K","迎風河濱｜有餘力再加速"],[21097.5,"終點","迎風河濱"]],
     segs: [
-      [0,5000,"市區",8,"凱道出發，遇到人多先跟人流，別鑽車。"],
-      [5000,12500,"中山橋到堤頂",0,"路開了慢慢回到目標配速。"],
-      [12500,15500,"環東高架",5,"民權大橋下認半馬指標。上坡照體感，舊宗路口上方折返。"],
-      [15500,17500,"回程下匝道",0,"下匝道別衝，塔悠路再往河濱。"],
-      [17500,21097.5,"河濱到終點",0,"基六疏散門進河濱。有餘力最後再加速。"]],
+      [0,5000,"市區人潮",8],[5000,12500,"中山橋到堤頂",0],[12500,15500,"環東上坡",5],[15500,17500,"下匝道",0],[17500,21097.5,"河濱到終點",-3]],
+    checks: [5000,10000,15000,20000,21097.5],
     east: [], west: [[18000,21097.5]],
     map: "0820_21K.jpg",
     route: [["0","凱達格蘭大道起點"],["5K","中山北路"],["10K","樂群一路"],["12.5K","堤頂大道，民權大橋下分流"],["之後","環東高架，舊宗路口上方折返"],["15K","環東回程"],["之後","麥帥一橋、二橋，下健康匝道"],["17.5K","塔悠路，基六塔悠疏散門進河濱"],["20K","迎風河濱"],["21.0975K","迎風河濱公園終點"]] }
@@ -186,7 +191,8 @@ function planner(race, total, opt){
   return { head, tail, at: m => Math.round(base(m) + extra(m)) };
 }
 /* calc-end */
-const state = { race: "full", wind: "", adjust: false, adj: {} };
+const state = { race: "full", wind: "", mode: "neg", adj: {} };
+const MODE_NAMES = { even: "均速", neg: "負配速", route: "路線配速" };
 const $ = id => document.getElementById(id);
 let sheet = "", card = null;
 const adjOf = key => state.adj[key] || (state.adj[key] = RACES[key].segs.map(s => s[3]));
@@ -204,6 +210,39 @@ function group(id, items, isOn, pick){
     $(id).appendChild(b);
   }
 }
+function link(){
+  const q = new URLSearchParams({ race: state.race, t: clock(getTime()), mode: state.mode });
+  if (state.mode === "neg") q.set("split", $("split").value);
+  if (state.mode === "route") q.set("adj", adjOf(state.race).join(","));
+  if (state.wind) q.set("wind", state.wind);
+  return location.href.split(/[?#]/)[0] + "?" + q.toString().replace(/%3A/g,":").replace(/%2C/g,",");
+}
+function fromLink(){
+  const q = new URLSearchParams(location.search);
+  if (RACES[q.get("race")]) state.race = q.get("race");
+  if (MODE_NAMES[q.get("mode")]) state.mode = q.get("mode");
+  if (["E","W"].includes(q.get("wind"))) state.wind = q.get("wind");
+  const t = q.get("t") || "";
+  setTime(/^\d{1,2}:\d{2}:\d{2}$/.test(t) ? toSec(t) : toSec(RACES[state.race].def));
+  const adj = (q.get("adj") || "").split(",").map(Number);
+  if (q.has("adj") && adj.length === RACES[state.race].segs.length && adj.every(v => v >= -20 && v <= 30)) state.adj[state.race] = adj;
+  const split = +q.get("split");
+  if (split >= 0.5 && split <= 3) $("split").value = split;
+}
+/* 紙卡：只放目標、跑法、距離、累積時間、本段配速 */
+function drawCard(){
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = 640; c.height = 170 + card.rows.length * 84 + 20;
+  const text = (s, px, py, size, align) => { x.font = `700 ${size}px "Microsoft JhengHei","Noto Sans TC",sans-serif`; x.textAlign = align; x.fillText(s, px, py); };
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#000";
+  text(card.title, 320, 80, 72, "center"); text(card.sub, 320, 132, 34, "center");
+  card.rows.forEach(([label, t, pace], i) => {
+    const y = 170 + i * 84;
+    x.fillRect(20, y, 600, 2);
+    text(label, 24, y + 60, 40, "left"); text(t, 440, y + 62, 54, "right"); text(pace, 616, y + 60, 42, "right");
+  });
+  return c;
+}
 function buttons(){
   const race = RACES[state.race];
   group("race", [["full","全馬","42.195K"],["half","半馬","21.0975K"]], v => v === state.race,
@@ -211,100 +250,62 @@ function buttons(){
   const presets = race.presets.map(([t,label]) => [toSec(t), label, t])
     .concat(PACE_PRESETS.map(p => { const t = Math.round(p * race.d / 1000); return [t, `配速 ${mmss(p)}`, clock(t)]; }));
   group("presets", presets, v => v === getTime(), setTime);
-  group("adjust", [[false,"均勻配速"],[true,"路段微調","市區、上橋放慢"]], v => v === state.adjust, v => { state.adjust = v; });
+  group("mode", [["even","均速","全程同配速"],["neg","負配速","前慢後快"],["route","路線配速","照地形調"]], v => v === state.mode, v => { state.mode = v; });
   group("wind", [["","無風／不確定"],["E","吹東風"],["W","吹西風"]], v => v === state.wind, v => { state.wind = v; });
 }
-function link(){
-  const q = new URLSearchParams({ race: state.race, t: clock(getTime()) });
-  if (state.wind) q.set("wind", state.wind);
-  if (state.adjust) q.set("adj", adjOf(state.race).join(","));
-  if (+$("split").value) q.set("split", $("split").value);
-  return location.href.split(/[?#]/)[0] + "?" + q.toString().replace(/%3A/g,":").replace(/%2C/g,",");
-}
-function fromLink(){
-  const q = new URLSearchParams(location.search);
-  if (RACES[q.get("race")]) state.race = q.get("race");
-  if (["E","W"].includes(q.get("wind"))) state.wind = q.get("wind");
-  const t = q.get("t") || "";
-  setTime(/^\d{1,2}:\d{2}:\d{2}$/.test(t) ? toSec(t) : toSec(RACES[state.race].def));
-  const adj = (q.get("adj") || "").split(",").map(Number);
-  if (q.has("adj")){
-    state.adjust = true;
-    if (adj.length === RACES[state.race].segs.length && adj.every(v => v >= -20 && v <= 30)) state.adj[state.race] = adj;
-  }
-  const split = +q.get("split");
-  if (split > 0 && split <= 3) $("split").value = split;
-}
-function drawCard(){
-  const c = document.createElement("canvas"), x = c.getContext("2d");
-  c.width = 1080; c.height = 390 + card.rows.length * 96 + 170;
-  const text = (s, px, py, size, color, align = "left", weight = 700) => {
-    x.font = `${weight} ${size}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
-  x.fillStyle = "#0d1b33"; x.fillRect(0, 0, c.width, c.height);
-  text("渣打臺北馬 1/10｜配速小抄", 50, 80, 40, "#9fb0cc");
-  text(card.title, 50, 200, 96, "#ffd23f");
-  text(card.sub, 50, 270, 40, "#ffffff");
-  text("距離", 50, 350, 34, "#9fb0cc"); text("本段配速", 600, 350, 34, "#9fb0cc", "center"); text("累計時間", 1030, 350, 34, "#9fb0cc", "right");
-  card.rows.forEach(([label, t, pace], i) => {
-    const y = 375 + i * 96;
-    if (i % 2 === 0){ x.fillStyle = "#14264a"; x.fillRect(30, y, 1020, 96); }
-    text(label, 50, y + 68, 54, "#ffffff"); text(pace, 600, y + 68, 54, "#ffffff", "center"); text(t, 1030, y + 68, 62, "#ffd23f", "right");
+function adjInputs(){
+  const race = RACES[state.race], adj = adjOf(state.race), box = $("adj");
+  if (box.dataset.race === state.race) return;
+  box.dataset.race = state.race; box.textContent = "";
+  race.segs.forEach(([a,b,name],i) => {
+    const label = document.createElement("label"); label.textContent = `${a/1000}–${+(b/1000).toFixed(1)}K ${name}`;
+    const input = document.createElement("input"); input.type = "number"; input.min = -20; input.max = 30; input.value = adj[i];
+    input.setAttribute("aria-label", `${name} 微調秒數`);
+    input.onchange = () => { adj[i] = Math.min(30, Math.max(-20, +input.value || 0)); input.value = adj[i]; draw(); };
+    box.append(label, input);
   });
-  const y = 390 + card.rows.length * 96;
-  text(card.half, 50, y + 60, 40, "#ffffff");
-  text("頻道試算，非研究數值；以大會公告與現場為準", 50, y + 120, 34, "#9fb0cc", "left", 400);
-  return c;
 }
 function draw(){
-  buttons();
+  buttons(); adjInputs();
   $("preview").hidden = true; $("msg").textContent = "";
-  const race = RACES[state.race], total = getTime(), split = +$("split").value;
-  $("splitv").textContent = ` ${split}%`;
+  const race = RACES[state.race], total = getTime(), split = state.mode === "neg" ? +$("split").value : 0;
+  $("splitv").textContent = `${+$("split").value}%`;
+  $("splitbox").hidden = state.mode !== "neg"; $("adjbox").hidden = state.mode !== "route";
   const bad = total < race.d * 0.165 || total > race.d * 0.9;
   $("err").textContent = bad ? "請輸入合理的完賽時間" : "";
-  $("out").hidden = bad;
-  if (bad) return;
-  const adj = state.adjust ? adjOf(state.race) : [];
+  $("out").hidden = bad; if (bad){ $("sheetPrint").textContent = ""; return; }
+  const adj = state.mode === "route" ? adjOf(state.race) : [];
   const p = planner(race, total, { wind: state.wind, split, adj, hw: 7, tw: 5 });
   const half = p.at(race.d / 2), diff = (total - half) - half, avg = Math.round(total * 1000 / race.d);
-  $("cards").innerHTML = `<div class="card wide">${race.name}目標完賽<b>${clock(total)}</b></div>
+  const modeName = MODE_NAMES[state.mode] + (split ? ` ${split}%` : "") + (state.wind ? `・${state.wind === "E" ? "東" : "西"}風` : "");
+  $("cards").innerHTML = `<div class="card wide">${race.name}目標完賽・${modeName}<b>${clock(total)}</b></div>
    <div class="card">平均配速<b>${mmss(avg)}</b></div>
-   <div class="card">後半比前半<b>${diff === 0 ? "相同" : (diff < 0 ? "快 " : "慢 ") + mmss(Math.abs(diff))}</b></div>
+   <div class="card">後半比前半<b>${Math.abs(diff) <= 1 ? "相同" : (diff < 0 ? "快 " : "慢 ") + mmss(Math.abs(diff))}</b></div>
    <div class="card">前半程<b>${clock(half)}</b></div><div class="card">後半程<b>${clock(total - half)}</b></div>`;
-  const pace = (a,b) => Math.round((p.at(b) - p.at(a)) * 1000 / (b - a));
-  let prev = 0; const lines = [], rows = [];
+  const pace = (a,b) => mmss(Math.round((p.at(b) - p.at(a)) * 1000 / (b - a)));
+  $("tbl").className = state.mode === "even" && !state.wind ? "even" : "";
+  let prev = 0;
   $("body").innerHTML = race.points.map(([m,label,place]) => {
     const wind = [overlap(prev,m,p.head) > 0 ? "逆風" : "", overlap(prev,m,p.tail) > 0 ? "順風" : ""].filter(Boolean).join("・");
-    const row = `<tr><td>${label}<small>${wind || place}</small></td><td>${clock(p.at(m))}</td><td>${mmss(pace(prev,m))}</td></tr>`;
-    lines.push(`${label}\t${clock(p.at(m))}\t${mmss(pace(prev,m))}/km`);
-    rows.push([label, clock(p.at(m)), mmss(pace(prev,m))]);
+    const row = `<tr><td>${label}<small>${place}${wind ? "｜" + wind : ""}</small></td><td>${clock(p.at(m))}</td><td>${pace(prev,m)}</td></tr>`;
     prev = m; return row;
   }).join("");
-  $("bar").innerHTML = race.segs.map(([a,b],i) => `<i style="background:${COLORS[i]};flex:${b-a}">${i+1}</i>`).join("");
-  const km = m => (m === 31000 ? "約31" : String(+(m/1000).toFixed(1)));
-  $("legend").textContent = race.segs.map(([a,b],i) => `${i+1}：${km(a)}–${km(b)}K`).join("　");
+  $("bar").innerHTML = race.segs.map(([a,b],i) => `<i style="background:${COLORS[i % COLORS.length]}">${i+1}｜${a/1000}–${+(b/1000).toFixed(1)}K</i>`).join("");
   $("route").innerHTML = race.route.map(([k,t]) => `<li><b>${k}</b><span>${t}</span></li>`).join("");
   $("map").href = "https://scbmarathon.com/images/" + race.map;
-  $("segs").innerHTML = race.segs.map(([a,b,name,,text],i) => `<div class="seg">
-    <div class="n" style="background:${COLORS[i]}">${i+1}</div>
-    <div><h3>${name} <span>${km(a)}–${km(b)}K</span></h3><p>${text}</p></div>
-    <div class="r"><b>${mmss(pace(a,b))}</b>本段 ${clock(p.at(b)-p.at(a))}${state.adjust ? `<br>微調 <input type="number" data-i="${i}" value="${adj[i]}" min="-20" max="30" aria-label="${name}微調秒數"> 秒` : ""}</div></div>`).join("");
-  $("segs").querySelectorAll("input").forEach(el => el.onchange = () => {
-    adj[+el.dataset.i] = Math.min(30, Math.max(-20, +el.value || 0)); draw(); });
-  const notes = [state.adjust ? "路段微調" : "均勻配速"];
-  if (state.wind) notes.push(`${state.wind === "E" ? "東" : "西"}風`);
-  if (split) notes.push(`後半快 ${split}%`);
-  $("how").textContent = `先把各路段微調和風向秒數（逆風每公里 +7、順風 −5）扣出來，剩下的時間平均分配，再依負配速比例分前後半。所有路段加起來等於目標完賽時間。目前設定：${notes.join("、")}。`;
-  card = { title: `${race.name} ${clock(total)}`, half: state.race === "full" ? "半程慢超過 2 分鐘：目標加 5 分鐘" : "前段不搶，有餘力最後再加速", sub: `平均每公里 ${mmss(avg)}　${notes.join("、")}`, rows };
-  sheet = `2027 渣打臺北公益馬拉松 ${race.name}配速小抄\n目標 ${clock(total)}（${notes.join("、")}）\n\n距離\t累計\t本段配速\n${lines.join("\n")}\n\n5K：太快就收｜半程慢超過 2 分：目標加 5 分｜30K：先留力\n頻道試算，以大會公告與現場為準。\n`;
+  let last = 0;
+  const rows = race.checks.map(m => { const row = [race.points.find(x => x[0] === m)[1], clock(p.at(m)), pace(last,m)]; last = m; return row; });
+  card = { title: clock(total), sub: `${race.name}・${modeName}`, rows };
+  $("sheetPrint").innerHTML = `<div class="mini"><h4>${card.title}</h4><p>${card.sub}</p><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>`.repeat(4);
+  $("how").textContent = {
+    even: "均速：目標時間平均分到每公里。",
+    neg: `負配速：後半比前半快 ${split}%，總時間不變。`,
+    route: "路線配速：各段照地形加減秒，剩下的時間重新分配，所以實際每公里會和表列調整值差不到 1–2 秒。"
+  }[state.mode] + (state.wind ? "風向另加：逆風每公里 +7 秒、順風 −5 秒。" : "") + "三種跑法加總都等於目標時間。";
+  sheet = `${card.title}　${card.sub}\n距離\t累積\t本段配速\n${rows.map(r => r.join("\t")).join("\n")}\n`;
 }
-$("dl").onclick = () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff" + sheet], { type: "text/plain;charset=utf-8" }));
-  a.download = "渣打配速小抄.txt"; a.click(); URL.revokeObjectURL(a.href);
-};
 $("png").onclick = () => drawCard().toBlob(async blob => {
-  const file = new File([blob], "渣打配速小抄.png", { type: "image/png" });
+  const file = new File([blob], "渣打配速紙卡.png", { type: "image/png" });
   const url = URL.createObjectURL(blob);
   $("preview").src = url; $("preview").hidden = false;
   $("msg").textContent = "手機可長按下面的圖存到相簿。";
