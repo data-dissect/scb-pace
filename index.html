@@ -128,6 +128,7 @@ tr.bridge td{text-align:left;color:#5cc8ff;font-size:.95rem;font-weight:700;bord
 </section>
 <section>
  <h2>對錶表：時間＋下一段怎麼跑</h2>
+ <p class="muted">藍字加底線的列＝有橋、要爬坡；紙卡上用粗底線標出。位置是看官方圖估的。</p>
  <table id="tbl"><thead><tr><th>距離</th><th>累積時間</th><th>本段配速</th></tr></thead><tbody id="body"></tbody></table>
  <p class="muted">提醒和警戒線是頻道建議，不是研究數值。頭暈、發冷或不舒服，立刻停下來找工作人員。比賽當天有配速員，跟著跑也可以，2027 年配置以大會公告為準。</p>
 </section>
@@ -262,7 +263,7 @@ function drawCard(){
     text(label, 24, y + 60, 40, "left"); text(t, 440, y + 62, 54, "right"); text(pace, 616, y + 60, 42, "right");
     if (row.bridge) x.fillRect(20, y + 76, 600, 8);
   });
-  text("粗底線＝這段有橋", 320, c.height - 16, 28, "center");
+  text("粗底線＝這段有橋、要爬坡", 320, c.height - 16, 28, "center");
   return c;
 }
 function buttons(){
@@ -322,7 +323,7 @@ function draw(){
   const rows = race.checks.map(m => { const row = [race.points.find(x => x[0] === m)[1], clock(p.at(m)), pace(last,m)];
     row.bridge = race.bridges.some(([k]) => k > last && k <= m); last = m; return row; });
   card = { title: clock(total), sub: `${race.name}・${modeName}`, rows };
-  $("sheetPrint").innerHTML = `<div class="mini"><h4>${card.title}</h4><p>${card.sub}</p><table>${rows.map(r => `<tr${r.bridge ? ' class="br"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table><p class="key">粗底線＝這段有橋</p></div>`.repeat(4);
+  $("sheetPrint").innerHTML = `<div class="mini"><h4>${card.title}</h4><p>${card.sub}</p><table>${rows.map(r => `<tr${r.bridge ? ' class="br"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table><p class="key">粗底線＝這段有橋、要爬坡</p></div>`.repeat(4);
   $("how").textContent = {
     even: "均速：目標時間平均分到每公里。",
     neg: `負配速：後半比前半快 ${split}%，總時間不變。`,
