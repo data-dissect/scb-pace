@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 渣打臺北公益馬拉松 配速計算機</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1b33;color:#fff;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:1.55rem;margin:10px 0 6px}
+h1 em{color:#ffd23f;font-style:normal}
+h2{font-size:1.1rem;margin:0 0 12px;border-left:6px solid #ffd23f;padding-left:10px}
+section{background:#14264a;border:1px solid #2b3f66;border-radius:16px;padding:16px;margin:14px 0}
+p{line-height:1.65}
+.muted,label{color:#9fb0cc;font-size:.85rem;line-height:1.6}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+button{background:#0d1b33;color:#fff;border:1px solid #2b3f66;border-radius:10px;padding:10px 12px;font-size:1rem;cursor:pointer;flex:1 1 auto}
+button small{display:block;color:#9fb0cc;font-size:.75rem}
+button[aria-pressed=true],.primary{background:#ffd23f;color:#0d1b33;font-weight:700}
+button[aria-pressed=true] small{color:#3b3000}
+.hms{display:flex;gap:8px;align-items:center}
+.hms label{flex:1;text-align:center}
+input[type=number]{width:100%;background:#0d1b33;color:#ffd23f;border:1px solid #2b3f66;border-radius:10px;padding:10px;font-size:1.6rem;text-align:center;font-weight:700}
+input[type=range]{width:100%;accent-color:#ffd23f}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:#0d1b33;border-radius:10px;padding:10px 12px}
+.card b{display:block;font-size:1.45rem}
+.card.wide{grid-column:1/-1}
+.card.wide b{color:#ffd23f;font-size:2.2rem}
+table{width:100%;border-collapse:collapse}
+th{color:#9fb0cc;font-size:.82rem;font-weight:400;border-bottom:2px solid #ffd23f;padding:6px}
+td{padding:9px 6px;font-size:1.2rem;border-bottom:1px solid #2b3f66;text-align:right}
+th{text-align:right}
+td:first-child,th:first-child{text-align:left}
+td:nth-child(2){color:#ffd23f;font-weight:700}
+td small{display:block;font-size:.7rem;color:#9fb0cc;font-weight:400}
+.bar{display:flex;gap:4px;margin-bottom:10px}
+.bar i{font-style:normal;font-weight:700;text-align:center;padding:8px 0;border-radius:8px;color:#0d1b33;min-width:28px}
+.seg{display:grid;grid-template-columns:34px 1fr auto;gap:10px;padding:12px 0;border-top:1px solid #2b3f66}
+.seg .n{width:32px;height:32px;border-radius:9px;color:#0d1b33;font-weight:700;display:flex;align-items:center;justify-content:center}
+.seg h3{margin:0;font-size:1rem}
+.seg h3 span{color:#5cc8ff;font-weight:400}
+.seg p{margin:6px 0 0;font-size:.85rem;color:#c5d2ea}
+.seg .r{text-align:right;font-size:.8rem;color:#9fb0cc}
+.seg .r b{display:block;font-size:1.35rem;color:#ffd23f}
+.seg .r input{width:4.2em;font-size:.95rem;padding:3px;margin-top:4px}
+.rule{background:#0d1b33;border-radius:10px;padding:10px 12px;margin:8px 0}
+.rule b{color:#ffd23f}
+a{color:#ffd23f}
+@media print{
+ @page{size:A4;margin:12mm}
+ body{background:#fff;color:#000}
+ main{max-width:120mm;padding:0;margin:0}
+ .no-print{display:none}
+ section{background:#fff;border:0;padding:0;margin:6px 0}
+ .card,.rule{background:#fff;border:1px solid #999}
+ h1 em,.card.wide b,td:nth-child(2),.rule b{color:#000}
+ th,td small,.muted,label{color:#444}
+ td{padding:4px 6px;font-size:1rem}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <p class="muted">路線依 2027 大會公告，橋段與折返位置為看圖估計，以現場為準。非大會官方工具。</p>
+ <h1>渣打臺北馬<em>配速計算機</em></h1>
+ <p class="muted">選目標完賽時間，拿到每 5K 的檢查點、各路段配速和列印小抄。</p>
+</header>
+
+<section class="no-print">
+ <h2>組別與目標</h2>
+ <div class="row" id="race"></div>
+ <div class="row" id="presets"></div>
+ <div class="hms">
+  <label><input type="number" id="h" min="0" max="8" inputmode="numeric">小時</label>
+  <label><input type="number" id="m" min="0" max="59" inputmode="numeric">分鐘</label>
+  <label><input type="number" id="s" min="0" max="59" inputmode="numeric">秒</label>
+ </div>
+ <h2 style="margin-top:18px">後半加速（負配速）<span id="splitv"></span></h2>
+ <input type="range" id="split" min="0" max="3" step="0.5" value="0" aria-label="後半比前半快的百分比">
+ <p class="muted">0% 是均速。往右拉，前半留一點、後半快一點，總時間不變。</p>
+ <h2>路段微調</h2>
+ <div class="row" id="adjust"></div>
+ <h2>比賽當天風向</h2>
+ <div class="row" id="wind"></div>
+</section>
+
+<div id="err" role="alert" style="color:#ff8a65"></div>
+<div id="out">
+<section>
+ <div class="cards" id="cards"></div>
+ <div class="row no-print" style="margin:12px 0 0">
+  <button type="button" class="primary" onclick="print()">列印小抄</button>
+  <button type="button" id="dl">下載小抄 .txt</button>
+ </div>
+</section>
+<section>
+ <h2>檢查點時間表（對錶用）</h2>
+ <table><thead><tr><th>距離</th><th>累計時間</th><th>本段配速</th></tr></thead><tbody id="body"></tbody></table>
+</section>
+<section class="no-print">
+ <h2>分路段配速與跑法</h2>
+ <div class="bar" id="bar"></div>
+ <div id="segs"></div>
+</section>
+</div>
+<section>
+ <h2>對錶三步（頻道建議）</h2>
+ <div class="rule"><b>5K</b><br>看累計時間，跑太快就收一點。</div>
+ <div class="rule"><b>半程</b><br>慢超過 2 分鐘，目標直接加 5 分鐘守完賽，不要在河濱追秒。</div>
+ <div class="rule"><b>30K</b><br>先留力，別急著追秒。頭暈、發冷或不舒服，立刻停下來找工作人員。</div>
+</section>
+<section class="no-print">
+ <h2>怎麼算的</h2>
+ <p class="muted" id="how"></p>
+ <p class="muted">路段與風向的秒數是頻道試算，不是研究數值，可以自己改。未計停水站時間，也不是醫療建議。路線：<a href="https://www.scbmarathon2024.com/race-routes.html" rel="noopener">2027 大會公告</a>。</p>
+</section>
+</main>
+<script>
+"use strict";
+/* calc-start */
+const COLORS = ["#ffd23f","#ffab2e","#5cc8ff","#4f97f0","#a58bff","#46d99a"];
+const RACES = {
+  full: { d: 42195, name: "全馬",
+    presets: [["2:59:59","破三"],["3:30:00","3:30"],["3:59:59","破四"],["4:30:00","4:30"],["5:00:00","5:00"]], def: "3:59:59",
+    points: [[5000,"5K","中山北路"],[10000,"10K","樂群一路"],[15000,"15K","塔悠路"],[20000,"20K","南湖橋換岸"],[21097.5,"半程",""],[25000,"25K",""],[30000,"30K","大直橋前"],[35000,"35K",""],[40000,"40K","觀山"],[42195,"終點",""]],
+    /* [起, 迄, 名稱, 預設微調秒/公里, 跑法] */
+    segs: [
+      [0,5000,"市區",8,"凱道出發，轉彎多。遇到人潮先跟著跑，不鑽縫。"],
+      [5000,12500,"中山橋到堤頂",0,"路開了慢慢回到目標配速，別一次追回。"],
+      [12500,15000,"麥帥二橋",5,"上橋放慢。下健康匝道後要迴轉，穩住速度，不搶秒。"],
+      [15000,20000,"河濱左岸",0,"認基五疏散門進河濱。找到自己的節奏。"],
+      [20000,31000,"右岸到大直橋",0,"過南湖橋換右岸。看到大直橋還要在橋下折返。"],
+      [31000,42195,"回程與麥帥一橋",3,"約 37.5K 爬麥帥一橋回左岸。過 40K 有餘力再加速。"]],
+    east: [[15000,20000],[31000,37000]], west: [[20000,31000],[38000,42195]] },
+  half: { d: 21097.5, name: "半馬",
+    presets: [["1:30:00","1:30"],["1:45:00","1:45"],["2:00:00","2:00"],["2:15:00","2:15"],["2:30:00","2:30"]], def: "2:00:00",
+    points: [[5000,"5K",""],[10000,"10K",""],[15000,"15K","環東回程"],[20000,"20K","迎風"],[21097.5,"終點",""]],
+    segs: [
+      [0,5000,"市區",8,"凱道出發，遇到人多先跟人流，別鑽車。"],
+      [5000,12500,"中山橋到堤頂",0,"路開了慢慢回到目標配速。"],
+      [12500,15500,"環東高架",5,"民權大橋下認半馬指標。上坡照體感，舊宗路口上方折返。"],
+      [15500,17500,"回程下匝道",0,"下匝道別衝，塔悠路再往河濱。"],
+      [17500,21097.5,"河濱到終點",0,"基六疏散門進河濱。有餘力最後再加速。"]],
+    east: [], west: [[18000,21097.5]] }
+};
+const PACE_PRESETS = [330, 360];
+const clock = t => `${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`;
+const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+const overlap = (a,b,spans) => spans.reduce((sum,[x,y]) => sum + Math.max(0, Math.min(b,y) - Math.max(a,x)), 0) / 1000;
+function winds(race, wind){
+  if (wind === "E") return { head: race.east, tail: race.west };
+  if (wind === "W") return { head: race.west, tail: race.east };
+  return { head: [], tail: [] };
+}
+/* total 秒；opt.split 後半快幾 %；opt.adj 各路段每公里微調秒；回傳累計秒函式 */
+function planner(race, total, opt){
+  const { head, tail } = winds(race, opt.wind);
+  const extra = m => race.segs.reduce((sum,[a,b],i) => sum + (opt.adj[i] || 0) * overlap(0,m,[[a,b]]), 0)
+    + opt.hw * overlap(0,m,head) - opt.tw * overlap(0,m,tail);
+  const flat = total - extra(race.d);
+  const first = flat / (2 - opt.split / 100), second = flat - first, mid = race.d / 2;
+  const base = m => m <= mid ? first * m / mid : first + second * (m - mid) / mid;
+  return { head, tail, at: m => Math.round(base(m) + extra(m)) };
+}
+/* calc-end */
+const state = { race: "full", wind: "", adjust: false, adj: {} };
+const $ = id => document.getElementById(id);
+let sheet = "";
+const adjOf = key => state.adj[key] || (state.adj[key] = RACES[key].segs.map(s => s[3]));
+function setTime(t){ $("h").value = Math.floor(t/3600); $("m").value = Math.floor(t/60)%60; $("s").value = t%60; }
+const toSec = text => text.split(":").reduce((a,v) => a*60 + +v, 0);
+const getTime = () => (+$("h").value||0)*3600 + (+$("m").value||0)*60 + (+$("s").value||0);
+function group(id, items, isOn, pick){
+  $(id).textContent = "";
+  for (const [value, label, sub] of items){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    if (sub){ const s = document.createElement("small"); s.textContent = sub; b.appendChild(s); }
+    b.setAttribute("aria-pressed", String(isOn(value)));
+    b.onclick = () => { pick(value); draw(); };
+    $(id).appendChild(b);
+  }
+}
+function buttons(){
+  const race = RACES[state.race];
+  group("race", [["full","全馬","42.195K"],["half","半馬","21.0975K"]], v => v === state.race,
+    v => { state.race = v; setTime(toSec(RACES[v].def)); });
+  const presets = race.presets.map(([t,label]) => [toSec(t), label, t])
+    .concat(PACE_PRESETS.map(p => { const t = Math.round(p * race.d / 1000); return [t, `配速 ${mmss(p)}`, clock(t)]; }));
+  group("presets", presets, v => v === getTime(), setTime);
+  group("adjust", [[false,"均勻配速"],[true,"路段微調","市區、上橋放慢"]], v => v === state.adjust, v => { state.adjust = v; });
+  group("wind", [["","無風／不確定"],["E","吹東風"],["W","吹西風"]], v => v === state.wind, v => { state.wind = v; });
+}
+function draw(){
+  buttons();
+  const race = RACES[state.race], total = getTime(), split = +$("split").value;
+  $("splitv").textContent = ` ${split}%`;
+  const bad = total < race.d * 0.165 || total > race.d * 0.9;
+  $("err").textContent = bad ? "請輸入合理的完賽時間" : "";
+  $("out").hidden = bad;
+  if (bad) return;
+  const adj = state.adjust ? adjOf(state.race) : [];
+  const p = planner(race, total, { wind: state.wind, split, adj, hw: 7, tw: 5 });
+  const half = p.at(race.d / 2), diff = (total - half) - half, avg = Math.round(total * 1000 / race.d);
+  $("cards").innerHTML = `<div class="card wide">${race.name}目標完賽<b>${clock(total)}</b></div>
+   <div class="card">平均配速<b>${mmss(avg)}</b></div>
+   <div class="card">後半比前半<b>${diff === 0 ? "相同" : (diff < 0 ? "快 " : "慢 ") + mmss(Math.abs(diff))}</b></div>
+   <div class="card">前半程<b>${clock(half)}</b></div><div class="card">後半程<b>${clock(total - half)}</b></div>`;
+  const pace = (a,b) => Math.round((p.at(b) - p.at(a)) * 1000 / (b - a));
+  let prev = 0; const lines = [];
+  $("body").innerHTML = race.points.map(([m,label,place]) => {
+    const wind = [overlap(prev,m,p.head) > 0 ? "逆風" : "", overlap(prev,m,p.tail) > 0 ? "順風" : ""].filter(Boolean).join("・");
+    const row = `<tr><td>${label}<small>${wind || place}</small></td><td>${clock(p.at(m))}</td><td>${mmss(pace(prev,m))}</td></tr>`;
+    lines.push(`${label}\t${clock(p.at(m))}\t${mmss(pace(prev,m))}/km`);
+    prev = m; return row;
+  }).join("");
+  $("bar").innerHTML = race.segs.map(([a,b],i) => `<i style="background:${COLORS[i]};flex:${b-a}">${i+1}</i>`).join("");
+  $("segs").innerHTML = race.segs.map(([a,b,name,,text],i) => `<div class="seg">
+    <div class="n" style="background:${COLORS[i]}">${i+1}</div>
+    <div><h3>${name} <span>${a/1000}–${+(b/1000).toFixed(1)}K</span></h3><p>${text}</p></div>
+    <div class="r"><b>${mmss(pace(a,b))}</b>本段 ${clock(p.at(b)-p.at(a))}${state.adjust ? `<br>微調 <input type="number" data-i="${i}" value="${adj[i]}" min="-20" max="30" aria-label="${name}微調秒數"> 秒` : ""}</div></div>`).join("");
+  $("segs").querySelectorAll("input").forEach(el => el.onchange = () => {
+    adj[+el.dataset.i] = Math.min(30, Math.max(-20, +el.value || 0)); draw(); });
+  const notes = [state.adjust ? "路段微調" : "均勻配速"];
+  if (state.wind) notes.push(`${state.wind === "E" ? "東" : "西"}風`);
+  if (split) notes.push(`後半快 ${split}%`);
+  $("how").textContent = `先把各路段微調和風向秒數（逆風每公里 +7、順風 −5）扣出來，剩下的時間平均分配，再依負配速比例分前後半。所有路段加起來等於目標完賽時間。目前設定：${notes.join("、")}。`;
+  sheet = `2027 渣打臺北公益馬拉松 ${race.name}配速小抄\n目標 ${clock(total)}（${notes.join("、")}）\n\n距離\t累計\t本段配速\n${lines.join("\n")}\n\n5K：太快就收｜半程慢超過 2 分：目標加 5 分｜30K：先留力\n頻道試算，以大會公告與現場為準。\n`;
+}
+$("dl").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + sheet], { type: "text/plain;charset=utf-8" }));
+  a.download = "渣打配速小抄.txt"; a.click(); URL.revokeObjectURL(a.href);
+};
+["h","m","s","split"].forEach(id => $(id).addEventListener("input", draw));
+setTime(toSec(RACES.full.def));
+draw();
+</script>
+</body>
+</html>
