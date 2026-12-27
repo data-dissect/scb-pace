@@ -93,8 +93,12 @@ a{color:#ffd23f}
  <div class="cards" id="cards"></div>
  <div class="row no-print" style="margin:12px 0 0">
   <button type="button" class="primary" onclick="print()">列印小抄</button>
-  <button type="button" id="dl">下載小抄 .txt</button>
+  <button type="button" id="png">存成小抄圖</button>
+  <button type="button" id="share">複製我的配速連結</button>
+  <button type="button" id="dl">下載文字檔</button>
  </div>
+ <p class="muted no-print" id="msg" role="status"></p>
+ <img id="preview" class="no-print" alt="配速小抄圖，可長按儲存" hidden style="width:100%;border-radius:10px">
 </section>
 <section>
  <h2>檢查點時間表（對錶用）</h2>
@@ -107,7 +111,7 @@ a{color:#ffd23f}
 </section>
 </div>
 <section>
- <h2>對錶三步（頻道建議）</h2>
+ <h2>對錶三步（全馬，頻道建議）</h2>
  <p>比賽當天有配速員，跟著跑也是不錯的選擇。2027 年配速員配置以大會公告為準。</p>
  <div class="rule"><b>5K</b><br>看累計時間，跑太快就收一點。</div>
  <div class="rule"><b>半程</b><br>慢超過 2 分鐘，目標直接加 5 分鐘守完賽，不要在河濱追秒。</div>
@@ -116,7 +120,7 @@ a{color:#ffd23f}
 <section class="no-print">
  <h2>怎麼算的</h2>
  <p class="muted" id="how"></p>
- <p class="muted">路段與風向的秒數是頻道試算，不是研究數值，可以自己改。未計停水站時間，也不是醫療建議。路線：<a href="https://www.scbmarathon2024.com/race-routes.html" rel="noopener">2027 大會公告</a>。</p>
+ <p class="muted">路段與風向的秒數是頻道試算，不是研究數值，可以自己改。未計停水站時間，也不是醫療建議。路線：<a href="https://scbmarathon.com/race-routes.html" rel="noopener">2027 大會公告</a>。</p>
 </section>
 </main>
 <script>
@@ -169,7 +173,7 @@ function planner(race, total, opt){
 /* calc-end */
 const state = { race: "full", wind: "", adjust: false, adj: {} };
 const $ = id => document.getElementById(id);
-let sheet = "";
+let sheet = "", card = null;
 const adjOf = key => state.adj[key] || (state.adj[key] = RACES[key].segs.map(s => s[3]));
 function setTime(t){ $("h").value = Math.floor(t/3600); $("m").value = Math.floor(t/60)%60; $("s").value = t%60; }
 const toSec = text => text.split(":").reduce((a,v) => a*60 + +v, 0);
@@ -195,8 +199,50 @@ function buttons(){
   group("adjust", [[false,"均勻配速"],[true,"路段微調","市區、上橋放慢"]], v => v === state.adjust, v => { state.adjust = v; });
   group("wind", [["","無風／不確定"],["E","吹東風"],["W","吹西風"]], v => v === state.wind, v => { state.wind = v; });
 }
+function link(){
+  const q = new URLSearchParams({ race: state.race, t: clock(getTime()) });
+  if (state.wind) q.set("wind", state.wind);
+  if (state.adjust) q.set("adj", adjOf(state.race).join(","));
+  if (+$("split").value) q.set("split", $("split").value);
+  return location.href.split(/[?#]/)[0] + "?" + q.toString().replace(/%3A/g,":").replace(/%2C/g,",");
+}
+function fromLink(){
+  const q = new URLSearchParams(location.search);
+  if (RACES[q.get("race")]) state.race = q.get("race");
+  if (["E","W"].includes(q.get("wind"))) state.wind = q.get("wind");
+  const t = q.get("t") || "";
+  setTime(/^\d{1,2}:\d{2}:\d{2}$/.test(t) ? toSec(t) : toSec(RACES[state.race].def));
+  const adj = (q.get("adj") || "").split(",").map(Number);
+  if (q.has("adj")){
+    state.adjust = true;
+    if (adj.length === RACES[state.race].segs.length && adj.every(v => v >= -20 && v <= 30)) state.adj[state.race] = adj;
+  }
+  const split = +q.get("split");
+  if (split > 0 && split <= 3) $("split").value = split;
+}
+function drawCard(){
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = 1080; c.height = 390 + card.rows.length * 96 + 170;
+  const text = (s, px, py, size, color, align = "left", weight = 700) => {
+    x.font = `${weight} ${size}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
+  x.fillStyle = "#0d1b33"; x.fillRect(0, 0, c.width, c.height);
+  text("渣打臺北馬 1/10｜配速小抄", 50, 80, 40, "#9fb0cc");
+  text(card.title, 50, 200, 96, "#ffd23f");
+  text(card.sub, 50, 270, 40, "#ffffff");
+  text("距離", 50, 350, 34, "#9fb0cc"); text("本段配速", 600, 350, 34, "#9fb0cc", "center"); text("累計時間", 1030, 350, 34, "#9fb0cc", "right");
+  card.rows.forEach(([label, t, pace], i) => {
+    const y = 375 + i * 96;
+    if (i % 2 === 0){ x.fillStyle = "#14264a"; x.fillRect(30, y, 1020, 96); }
+    text(label, 50, y + 68, 54, "#ffffff"); text(pace, 600, y + 68, 54, "#ffffff", "center"); text(t, 1030, y + 68, 62, "#ffd23f", "right");
+  });
+  const y = 390 + card.rows.length * 96;
+  text(card.half, 50, y + 60, 40, "#ffffff");
+  text("頻道試算，非研究數值；以大會公告與現場為準", 50, y + 120, 34, "#9fb0cc", "left", 400);
+  return c;
+}
 function draw(){
   buttons();
+  $("preview").hidden = true; $("msg").textContent = "";
   const race = RACES[state.race], total = getTime(), split = +$("split").value;
   $("splitv").textContent = ` ${split}%`;
   const bad = total < race.d * 0.165 || total > race.d * 0.9;
@@ -211,11 +257,12 @@ function draw(){
    <div class="card">後半比前半<b>${diff === 0 ? "相同" : (diff < 0 ? "快 " : "慢 ") + mmss(Math.abs(diff))}</b></div>
    <div class="card">前半程<b>${clock(half)}</b></div><div class="card">後半程<b>${clock(total - half)}</b></div>`;
   const pace = (a,b) => Math.round((p.at(b) - p.at(a)) * 1000 / (b - a));
-  let prev = 0; const lines = [];
+  let prev = 0; const lines = [], rows = [];
   $("body").innerHTML = race.points.map(([m,label,place]) => {
     const wind = [overlap(prev,m,p.head) > 0 ? "逆風" : "", overlap(prev,m,p.tail) > 0 ? "順風" : ""].filter(Boolean).join("・");
     const row = `<tr><td>${label}<small>${wind || place}</small></td><td>${clock(p.at(m))}</td><td>${mmss(pace(prev,m))}</td></tr>`;
     lines.push(`${label}\t${clock(p.at(m))}\t${mmss(pace(prev,m))}/km`);
+    rows.push([label, clock(p.at(m)), mmss(pace(prev,m))]);
     prev = m; return row;
   }).join("");
   $("bar").innerHTML = race.segs.map(([a,b],i) => `<i style="background:${COLORS[i]};flex:${b-a}">${i+1}</i>`).join("");
@@ -229,6 +276,7 @@ function draw(){
   if (state.wind) notes.push(`${state.wind === "E" ? "東" : "西"}風`);
   if (split) notes.push(`後半快 ${split}%`);
   $("how").textContent = `先把各路段微調和風向秒數（逆風每公里 +7、順風 −5）扣出來，剩下的時間平均分配，再依負配速比例分前後半。所有路段加起來等於目標完賽時間。目前設定：${notes.join("、")}。`;
+  card = { title: `${race.name} ${clock(total)}`, half: state.race === "full" ? "半程慢超過 2 分鐘：目標加 5 分鐘" : "前段不搶，有餘力最後再加速", sub: `平均每公里 ${mmss(avg)}　${notes.join("、")}`, rows };
   sheet = `2027 渣打臺北公益馬拉松 ${race.name}配速小抄\n目標 ${clock(total)}（${notes.join("、")}）\n\n距離\t累計\t本段配速\n${lines.join("\n")}\n\n5K：太快就收｜半程慢超過 2 分：目標加 5 分｜30K：先留力\n頻道試算，以大會公告與現場為準。\n`;
 }
 $("dl").onclick = () => {
@@ -236,8 +284,24 @@ $("dl").onclick = () => {
   a.href = URL.createObjectURL(new Blob(["\ufeff" + sheet], { type: "text/plain;charset=utf-8" }));
   a.download = "渣打配速小抄.txt"; a.click(); URL.revokeObjectURL(a.href);
 };
+$("png").onclick = () => drawCard().toBlob(async blob => {
+  const file = new File([blob], "渣打配速小抄.png", { type: "image/png" });
+  const url = URL.createObjectURL(blob);
+  $("preview").src = url; $("preview").hidden = false;
+  $("msg").textContent = "手機可長按下面的圖存到相簿。";
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    try { await navigator.share({ files: [file] }); } catch (e) {}
+  } else {
+    const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
+  }
+});
+$("share").onclick = async () => {
+  const url = link();
+  try { await navigator.clipboard.writeText(url); $("msg").textContent = "已複製：" + url; }
+  catch (e) { $("msg").textContent = "請手動複製：" + url; }
+};
 ["h","m","s","split"].forEach(id => $(id).addEventListener("input", draw));
-setTime(toSec(RACES.full.def));
+fromLink();
 draw();
 </script>
 </body>
