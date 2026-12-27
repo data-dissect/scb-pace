@@ -169,7 +169,7 @@ const RACES = {
       [0,5000,"市區人潮",8],[5000,7000,"中山北路",0],[7000,8000,"中山橋",8],[8000,12500,"北安路到堤頂",0],[12500,14000,"麥帥二橋、下匝道",8],
       [14000,19500,"河濱",-3],[19500,20500,"南湖大橋",8],[20500,25000,"河濱",-3],[25000,32000,"折返、逆風預留",3],
       [32000,37500,"回程",-3],[37500,38500,"麥帥一橋",8],[38500,40000,"回程",-3],[40000,42195,"最後一段",-6]],
-    bridges: [[7500,"中山橋","約 7.5K"],[13000,"麥帥二橋","約 13K"],[20000,"南湖大橋","約 20K"],[37500,"麥帥一橋","約 37.5K"]],
+    bridges: [[7500,"中山橋","約 7.5K"],[13000,"麥帥二橋","約 13K"],[20000,"南湖大橋","約 20K"],[31000,"大直橋","約 31K","從橋下過，不爬坡；過橋後折返"],[37500,"麥帥一橋","約 37.5K"]],
     checks: [5000,10000,15000,21097.5,25000,30000,35000,40000,42195],
     east: [[15000,20000],[31000,35000]], west: [[20000,25000],[27500,31000],[40500,42195]],
     map: "0820_42K.jpg",
@@ -313,15 +313,15 @@ function draw(){
     const tip = (next ? `<em>接下來：${next}</em>` : "") + (warn ? `<strong>警戒：${warn}</strong>` : "");
     const row = `<tr class="pt"><td>${label}<small>${place}${wind ? "｜" + wind : ""}</small></td><td>${m ? clock(p.at(m)) : ""}</td><td>${m ? pace(prev,m) : ""}</td></tr>`
       + (tip ? `<tr class="tip"><td colspan="3">${tip}</td></tr>` : "");
-    const bridge = race.bridges.filter(([k]) => k > prev && k <= m).map(([,name,at]) =>
-      `<tr class="bridge"><td colspan="3">${at} ${name}｜${state.mode === "route" ? "橋上放慢" : "有橋，收步幅"}</td></tr>`).join("");
+    const bridge = race.bridges.filter(([k]) => k > prev && k <= m).map(([,name,at,under]) =>
+      `<tr class="bridge"><td colspan="3">${at} ${name}｜${under || (state.mode === "route" ? "橋上放慢" : "有橋，收步幅")}</td></tr>`).join("");
     prev = m; return bridge + row;
   }).join("");
   $("route").innerHTML = race.route.map(([k,t]) => `<li><b>${k}</b><span>${t}</span></li>`).join("");
   $("map").href = "https://scbmarathon.com/images/" + race.map;
   let last = 0;
   const rows = race.checks.map(m => { const row = [race.points.find(x => x[0] === m)[1], clock(p.at(m)), pace(last,m)];
-    row.bridge = race.bridges.some(([k]) => k > last && k <= m); last = m; return row; });
+    row.bridge = race.bridges.some(([k,,,under]) => !under && k > last && k <= m); last = m; return row; });
   card = { title: clock(total), sub: `${race.name}・${modeName}`, rows };
   $("sheetPrint").innerHTML = `<div class="mini"><h4>${card.title}</h4><p>${card.sub}</p><table>${rows.map(r => `<tr${r.bridge ? ' class="br"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table><p class="key">粗底線＝這段有橋、要爬坡</p></div>`.repeat(4);
   $("how").textContent = {
