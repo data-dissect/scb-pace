@@ -317,6 +317,12 @@ function draw(){
   }[state.mode] + (state.wind ? "風向另加：逆風每公里 +7 秒、順風 −5 秒。" : "") + "三種跑法加總都等於目標時間。";
   sheet = `${card.title}　${card.sub}\n距離\t累積\t本段配速\n${rows.map(r => r.join("\t")).join("\n")}\n`;
 }
+$("dl").onclick = () => {
+  const a = document.createElement("a"), url = URL.createObjectURL(new Blob(["\ufeff" + sheet], { type: "text/plain;charset=utf-8" }));
+  a.href = url; a.download = "渣打配速小抄.txt"; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $("msg").textContent = "已下載文字檔。沒反應的話，改用 Safari 或 Chrome 開啟本頁。";
+};
 $("png").onclick = () => drawCard().toBlob(async blob => {
   const file = new File([blob], "渣打配速紙卡.png", { type: "image/png" });
   const url = URL.createObjectURL(blob);
