@@ -49,6 +49,7 @@ td small{display:block;font-size:.7rem;color:#9fb0cc;font-weight:400}
 #route li{display:flex;gap:12px;padding:7px 0 7px 14px;border-left:3px solid #ffd23f;font-size:.95rem}
 #route b{min-width:5.2em;color:#ffd23f}
 #presets{display:grid;grid-template-columns:repeat(4,1fr)}
+#presets button{white-space:nowrap;padding-left:2px;padding-right:2px;font-size:.95rem}
 .rule{background:#0d1b33;border-radius:10px;padding:10px 12px;margin:8px 0}
 .rule b{color:#ffd23f}
 a{color:#ffd23f}
@@ -58,7 +59,11 @@ details>summary{cursor:pointer;font-weight:700;font-size:1.05rem}
 .adj{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin-top:10px}
 .adj input{width:4.5em;font-size:1rem;padding:4px}
 #sheetPrint{display:none}
-table.even td:nth-child(3),table.even th:nth-child(3){display:none}
+table.even tr.pt td:nth-child(3),table.even th:nth-child(3){display:none}
+tr.pt td{border-bottom:0}
+tr.tip td{text-align:left;padding-top:0}
+tr.tip em,tr.tip strong{display:block;font-style:normal;font-weight:400;font-size:.92rem;line-height:1.5;color:#e8eefb}
+tr.tip strong{color:#ffab2e}
 @media print{
  @page{size:A4;margin:10mm}
  body{background:#fff;color:#000}
@@ -119,25 +124,18 @@ table.even td:nth-child(3),table.even th:nth-child(3){display:none}
  <img id="preview" class="no-print" alt="配速小抄圖，可長按儲存" hidden style="width:100%;border-radius:10px">
 </section>
 <section>
- <h2>檢查點時間表（對錶用）</h2>
+ <h2>對錶表：時間＋下一段怎麼跑</h2>
  <table id="tbl"><thead><tr><th>距離</th><th>累積時間</th><th>本段配速</th></tr></thead><tbody id="body"></tbody></table>
+ <p class="muted">提醒和警戒線是頻道建議，不是研究數值。頭暈、發冷或不舒服，立刻停下來找工作人員。比賽當天有配速員，跟著跑也可以，2027 年配置以大會公告為準。</p>
 </section>
 <section class="no-print">
- <details><summary>賽前看：路線與分段</summary>
+ <details><summary>賽前看：路線與地名</summary>
   <ol id="route"></ol>
   <p><a id="map" target="_blank" rel="noopener">看大會官方路線圖</a></p>
-  <div class="chips" id="bar"></div>
   <p class="muted">約 25K 和約 37.5K 在麥帥橋附近同一帶：去程直走，回程才上橋。水站依官方路線圖每 2.5K，位置以現場實際擺設為準。</p>
  </details>
 </section>
 </div>
-<section>
- <h2>對錶三步（全馬，頻道建議）</h2>
- <p>比賽當天有配速員，跟著跑也是不錯的選擇。2027 年配速員配置以大會公告為準。</p>
- <div class="rule"><b>5K</b><br>看累計時間，跑太快就收一點。</div>
- <div class="rule"><b>半程</b><br>慢超過 2 分鐘，目標直接加 5 分鐘守完賽，不要在河濱追秒。</div>
- <div class="rule"><b>30K</b><br>先留力，別急著追秒。頭暈、發冷或不舒服，立刻停下來找工作人員。</div>
-</section>
 <section class="no-print">
  <h2>怎麼算的</h2>
  <p class="muted" id="how"></p>
@@ -152,7 +150,16 @@ const COLORS = ["#ffd23f","#ffab2e","#5cc8ff","#4f97f0","#a58bff","#46d99a"];
 const RACES = {
   full: { d: 42195, name: "全馬",
     presets: [["2:59:59","破三"],["3:30:00","3:30"],["3:59:59","破四"],["4:30:00","4:30"],["5:00:00","5:00"]], def: "3:59:59",
-    points: [[5000,"5K","中山北路｜跟著人流，不鑽縫"],[10000,"10K","樂群一路｜上橋放慢"],[15000,"15K","基五疏散門｜下匝道不搶秒"],[21097.5,"半程","南湖右岸｜慢超過 2 分就改目標"],[25000,"25K","右岸麥帥橋下｜直走不上橋"],[30000,"30K","大直橋前｜約 31K 折返"],[35000,"35K","回程美堤｜麥帥一橋在前"],[40000,"40K","觀山｜有餘力再加速"],[42195,"終點","迎風河濱"]],
+    points: [[0,"起跑","凱道","跟著人潮，不鑽縫；慢一點不急著追"],
+      [5000,"5K","中山北路","約 7.5K 過中山橋收步幅，下橋慢慢回目標配速","比表快很多 → 收一點"],
+      [10000,"10K","樂群一路","約 13K 下匝道收步幅，不搶秒"],
+      [15000,"15K","基五疏散門","進河濱照表跑，有風就跟著集團"],
+      [21097.5,"半程","南湖右岸","穩住節奏，不急著加速","比表慢超過 2 分 → 目標加 5 分，守完賽"],
+      [25000,"25K","麥帥橋下","直走不上橋；約 31K 折返前不加速","心率明顯高於平常同配速、呼吸亂 → 降速"],
+      [30000,"30K","大直橋前","折返後先穩住，不急著追秒","每公里比表慢 15 秒以上、拉不回 → 改守完賽"],
+      [35000,"35K","回程美堤","約 37.5K 上麥帥一橋：小步快頻"],
+      [40000,"40K","觀山","有餘力，現在才加速"],
+      [42195,"終點","迎風河濱"]],
     /* [起, 迄, 名稱, 預設微調秒/公里, 跑法] */
     segs: [
       [0,5000,"市區人潮",8],[5000,10000,"中山橋上坡",5],[10000,15000,"下匝道不搶秒",3],[15000,25000,"河濱平路",-3],
@@ -163,7 +170,12 @@ const RACES = {
     route: [["0","凱達格蘭大道起點"],["5K","中正紀念堂外圍後接中山北路"],["7.5K","過中山橋，北安路"],["10K","樂群一路"],["12.5K","堤頂大道"],["約 13K","麥帥二橋，下健康匝道走健康路"],["15K","基五疏散門進河濱"],["17.5K","成美左岸"],["20K","南湖大橋過河到右岸"],["25K","右岸麥帥橋一帶（直走，不上橋）"],["約 31K","大直橋下折返（估計，官方圖介於 30K 與 32.5K 之間）"],["35K","回程美堤一帶"],["37.5K","麥帥一橋回左岸"],["40K","觀山河濱"],["42.195K","迎風河濱公園終點"]] },
   half: { d: 21097.5, name: "半馬",
     presets: [["1:30:00","1:30"],["1:45:00","1:45"],["2:00:00","2:00"],["2:15:00","2:15"],["2:30:00","2:30"]], def: "2:00:00",
-    points: [[5000,"5K","中山北路｜跟著人流"],[10000,"10K","樂群一路｜回到配速"],[15000,"15K","環東回程｜下匝道別衝"],[20000,"20K","迎風河濱｜有餘力再加速"],[21097.5,"終點","迎風河濱"]],
+    points: [[0,"起跑","凱道","跟著人潮，不鑽縫；慢一點不急著追"],
+      [5000,"5K","中山北路","過中山橋收步幅，之後慢慢回目標配速","比表快很多 → 收一點"],
+      [10000,"10K","樂群一路","約 12.5K 起上環東高架，上坡收步幅","呼吸比預期喘、心率明顯偏高 → 降速"],
+      [15000,"15K","環東回程","下匝道不衝，約 17.5K 塔悠路進河濱"],
+      [20000,"20K","迎風河濱","有餘力，現在才加速"],
+      [21097.5,"終點","迎風河濱"]],
     segs: [
       [0,5000,"市區人潮",8],[5000,12500,"中山橋到堤頂",0],[12500,15500,"環東上坡",5],[15500,17500,"下匝道",0],[17500,21097.5,"河濱到終點",-3]],
     checks: [5000,10000,15000,20000,21097.5],
@@ -285,12 +297,13 @@ function draw(){
   const pace = (a,b) => mmss(Math.round((p.at(b) - p.at(a)) * 1000 / (b - a)));
   $("tbl").className = state.mode === "even" && !state.wind ? "even" : "";
   let prev = 0;
-  $("body").innerHTML = race.points.map(([m,label,place]) => {
+  $("body").innerHTML = race.points.map(([m,label,place,next,warn]) => {
     const wind = [overlap(prev,m,p.head) > 0 ? "逆風" : "", overlap(prev,m,p.tail) > 0 ? "順風" : ""].filter(Boolean).join("・");
-    const row = `<tr><td>${label}<small>${place}${wind ? "｜" + wind : ""}</small></td><td>${clock(p.at(m))}</td><td>${pace(prev,m)}</td></tr>`;
+    const tip = (next ? `<em>接下來：${next}</em>` : "") + (warn ? `<strong>警戒：${warn}</strong>` : "");
+    const row = `<tr class="pt"><td>${label}<small>${place}${wind ? "｜" + wind : ""}</small></td><td>${m ? clock(p.at(m)) : ""}</td><td>${m ? pace(prev,m) : ""}</td></tr>`
+      + (tip ? `<tr class="tip"><td colspan="3">${tip}</td></tr>` : "");
     prev = m; return row;
   }).join("");
-  $("bar").innerHTML = race.segs.map(([a,b],i) => `<i style="background:${COLORS[i % COLORS.length]}">${i+1}｜${a/1000}–${+(b/1000).toFixed(1)}K</i>`).join("");
   $("route").innerHTML = race.route.map(([k,t]) => `<li><b>${k}</b><span>${t}</span></li>`).join("");
   $("map").href = "https://scbmarathon.com/images/" + race.map;
   let last = 0;
