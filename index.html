@@ -64,15 +64,18 @@ tr.pt td{border-bottom:0}
 tr.tip td{text-align:left;padding-top:0}
 tr.tip em,tr.tip strong{display:block;font-style:normal;font-weight:400;font-size:.92rem;line-height:1.5;color:#e8eefb}
 tr.tip strong{color:#ffab2e}
+tr.bridge td{text-align:left;color:#5cc8ff;font-size:.95rem;font-weight:700;border-bottom:3px solid #5cc8ff;padding:8px 6px}
 @media print{
  @page{size:A4;margin:10mm}
  body{background:#fff;color:#000}
  main{display:none}
  #sheetPrint{display:grid;grid-template-columns:repeat(2,54mm);gap:0;justify-content:center}
- .mini{width:54mm;height:90mm;border:.3mm dashed #888;padding:2.5mm;font-family:"Microsoft JhengHei",sans-serif}
+ .mini{width:54mm;height:97mm;border:.3mm dashed #888;padding:2.5mm;font-family:"Microsoft JhengHei",sans-serif}
  .mini h4{margin:0;font-size:15pt;text-align:center}
  .mini p{margin:0 0 1mm;font-size:8pt;text-align:center}
  .mini table{width:100%}
+ .mini tr.br td{border-bottom:.8mm solid #000}
+ .mini p.key{font-size:7pt;margin:1mm 0 0}
  .mini td{font-size:10.5pt;padding:1mm 0;border-bottom:.2mm solid #bbb;color:#000;font-weight:700;text-align:right;background:none}
  .mini td:first-child{text-align:left}
  .mini td:nth-child(2){color:#000;font-size:12pt}
@@ -151,19 +154,21 @@ const RACES = {
   full: { d: 42195, name: "全馬",
     presets: [["2:59:59","破三"],["3:30:00","3:30"],["3:59:59","破四"],["4:30:00","4:30"],["5:00:00","5:00"]], def: "3:59:59",
     points: [[0,"起跑","凱道","跟著人潮，不鑽縫；慢一點不急著追"],
-      [5000,"5K","中山北路","約 7.5K 過中山橋收步幅，下橋慢慢回目標配速","比表快很多 → 收一點"],
-      [10000,"10K","樂群一路","約 13K 下匝道收步幅，不搶秒"],
+      [5000,"5K","中山北路","下橋後慢慢回目標配速","比表快很多 → 收一點"],
+      [10000,"10K","樂群一路","下匝道收步幅，不搶秒"],
       [15000,"15K","基五疏散門","進河濱照表跑，有風就跟著集團"],
       [21097.5,"半程","南湖右岸","穩住節奏，不急著加速","比表慢超過 2 分 → 目標加 5 分，守完賽"],
       [25000,"25K","麥帥橋下","直走不上橋；約 31K 折返前不加速","心率明顯高於平常同配速、呼吸亂 → 降速"],
       [30000,"30K","大直橋前","折返後先穩住，不急著追秒","每公里比表慢 15 秒以上、拉不回 → 改守完賽"],
-      [35000,"35K","回程美堤","約 37.5K 上麥帥一橋：小步快頻"],
+      [35000,"35K","回程美堤","橋上小步快頻，過橋後穩住"],
       [40000,"40K","觀山","有餘力，現在才加速"],
       [42195,"終點","迎風河濱"]],
     /* [起, 迄, 名稱, 預設微調秒/公里, 跑法] */
     segs: [
-      [0,5000,"市區人潮",8],[5000,10000,"中山橋上坡",5],[10000,15000,"下匝道不搶秒",3],[15000,25000,"河濱平路",-3],
-      [25000,32000,"折返、逆風預留",3],[32000,40000,"回程",-3],[40000,42195,"最後一段",-6]],
+      [0,5000,"市區人潮",8],[5000,7000,"中山北路",0],[7000,8000,"中山橋",8],[8000,12500,"北安路到堤頂",0],[12500,14000,"麥帥二橋、下匝道",8],
+      [14000,19500,"河濱",-3],[19500,20500,"南湖大橋",8],[20500,25000,"河濱",-3],[25000,32000,"折返、逆風預留",3],
+      [32000,37500,"回程",-3],[37500,38500,"麥帥一橋",8],[38500,40000,"回程",-3],[40000,42195,"最後一段",-6]],
+    bridges: [[7500,"中山橋","約 7.5K"],[13000,"麥帥二橋","約 13K"],[20000,"南湖大橋","約 20K"],[37500,"麥帥一橋","約 37.5K"]],
     checks: [5000,10000,15000,21097.5,25000,30000,35000,40000,42195],
     east: [[15000,20000],[31000,35000]], west: [[20000,25000],[27500,31000],[40500,42195]],
     map: "0820_42K.jpg",
@@ -171,13 +176,15 @@ const RACES = {
   half: { d: 21097.5, name: "半馬",
     presets: [["1:30:00","1:30"],["1:45:00","1:45"],["2:00:00","2:00"],["2:15:00","2:15"],["2:30:00","2:30"]], def: "2:00:00",
     points: [[0,"起跑","凱道","跟著人潮，不鑽縫；慢一點不急著追"],
-      [5000,"5K","中山北路","過中山橋收步幅，之後慢慢回目標配速","比表快很多 → 收一點"],
-      [10000,"10K","樂群一路","約 12.5K 起上環東高架，上坡收步幅","呼吸比預期喘、心率明顯偏高 → 降速"],
+      [5000,"5K","中山北路","下橋後慢慢回目標配速","比表快很多 → 收一點"],
+      [10000,"10K","樂群一路","上高架收步幅，不搶秒","呼吸比預期喘、心率明顯偏高 → 降速"],
       [15000,"15K","環東回程","下匝道不衝，約 17.5K 塔悠路進河濱"],
       [20000,"20K","迎風河濱","有餘力，現在才加速"],
       [21097.5,"終點","迎風河濱"]],
     segs: [
-      [0,5000,"市區人潮",8],[5000,12500,"中山橋到堤頂",0],[12500,15500,"環東上坡",5],[15500,17500,"下匝道",0],[17500,21097.5,"河濱到終點",-3]],
+      [0,5000,"市區人潮",8],[5000,7000,"中山北路",0],[7000,8000,"中山橋",8],[8000,12500,"北安路到堤頂",0],
+      [12500,15500,"環東高架",5],[15500,17500,"下匝道",0],[17500,21097.5,"河濱到終點",-3]],
+    bridges: [[7500,"中山橋","約 7.5K"],[12500,"環東高架","約 12.5K 起"]],
     checks: [5000,10000,15000,20000,21097.5],
     east: [], west: [[18000,21097.5]],
     map: "0820_21K.jpg",
@@ -244,15 +251,18 @@ function fromLink(){
 /* 紙卡：只放目標、跑法、距離、累積時間、本段配速 */
 function drawCard(){
   const c = document.createElement("canvas"), x = c.getContext("2d");
-  c.width = 640; c.height = 170 + card.rows.length * 84 + 20;
+  c.width = 640; c.height = 170 + card.rows.length * 84 + 60;
   const text = (s, px, py, size, align) => { x.font = `700 ${size}px "Microsoft JhengHei","Noto Sans TC",sans-serif`; x.textAlign = align; x.fillText(s, px, py); };
   x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#000";
   text(card.title, 320, 80, 72, "center"); text(card.sub, 320, 132, 34, "center");
-  card.rows.forEach(([label, t, pace], i) => {
+  card.rows.forEach((row, i) => {
+    const [label, t, pace] = row;
     const y = 170 + i * 84;
     x.fillRect(20, y, 600, 2);
     text(label, 24, y + 60, 40, "left"); text(t, 440, y + 62, 54, "right"); text(pace, 616, y + 60, 42, "right");
+    if (row.bridge) x.fillRect(20, y + 76, 600, 8);
   });
+  text("粗底線＝這段有橋", 320, c.height - 16, 28, "center");
   return c;
 }
 function buttons(){
@@ -302,14 +312,17 @@ function draw(){
     const tip = (next ? `<em>接下來：${next}</em>` : "") + (warn ? `<strong>警戒：${warn}</strong>` : "");
     const row = `<tr class="pt"><td>${label}<small>${place}${wind ? "｜" + wind : ""}</small></td><td>${m ? clock(p.at(m)) : ""}</td><td>${m ? pace(prev,m) : ""}</td></tr>`
       + (tip ? `<tr class="tip"><td colspan="3">${tip}</td></tr>` : "");
-    prev = m; return row;
+    const bridge = race.bridges.filter(([k]) => k > prev && k <= m).map(([,name,at]) =>
+      `<tr class="bridge"><td colspan="3">${at} ${name}｜${state.mode === "route" ? "橋上放慢" : "有橋，收步幅"}</td></tr>`).join("");
+    prev = m; return bridge + row;
   }).join("");
   $("route").innerHTML = race.route.map(([k,t]) => `<li><b>${k}</b><span>${t}</span></li>`).join("");
   $("map").href = "https://scbmarathon.com/images/" + race.map;
   let last = 0;
-  const rows = race.checks.map(m => { const row = [race.points.find(x => x[0] === m)[1], clock(p.at(m)), pace(last,m)]; last = m; return row; });
+  const rows = race.checks.map(m => { const row = [race.points.find(x => x[0] === m)[1], clock(p.at(m)), pace(last,m)];
+    row.bridge = race.bridges.some(([k]) => k > last && k <= m); last = m; return row; });
   card = { title: clock(total), sub: `${race.name}・${modeName}`, rows };
-  $("sheetPrint").innerHTML = `<div class="mini"><h4>${card.title}</h4><p>${card.sub}</p><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>`.repeat(4);
+  $("sheetPrint").innerHTML = `<div class="mini"><h4>${card.title}</h4><p>${card.sub}</p><table>${rows.map(r => `<tr${r.bridge ? ' class="br"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table><p class="key">粗底線＝這段有橋</p></div>`.repeat(4);
   $("how").textContent = {
     even: "均速：目標時間平均分到每公里。",
     neg: `負配速：後半比前半快 ${split}%，總時間不變。`,
